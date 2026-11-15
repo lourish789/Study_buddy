@@ -54,7 +54,7 @@ export default function Explore() {
               <button
                 key={t.key}
                 onClick={() => setTierKey(t.key)}
-                className={cx('whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold', t.key === tier.key ? 'bg-white shadow-sm' : 'text-stone-600')}
+                className={cx('whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold', t.key === tier.key ? 'bg-surface shadow-sm' : 'text-stone-600')}
               >
                 {t.name}
               </button>

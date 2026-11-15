@@ -5,11 +5,13 @@ import { Badge, Button, Card, EmptyState, Md, Notice, Spinner } from '../compone
 import { api } from '../lib/api'
 import { BOOK_KINDS } from '../lib/constants'
 import { useLoad } from '../lib/hooks'
+import { useOpenTask } from '../lib/tasks'
 
 /** Distraction-free reader for library content, with an AI study companion for catalogue entries. */
 export default function BookReader() {
   const { bookId } = useParams()
   const { data: book, error, loading, reload, setData } = useLoad(() => api.get(`/library/${bookId}`), [bookId])
+  useOpenTask(book && { key: `book-${book.id}`, kind: 'book', label: book.title, to: `/library/${book.id}` })
   const [busy, setBusy] = useState(false)
   const [aiError, setAiError] = useState(null)
   const [saved, setSaved] = useState(false)
@@ -37,7 +39,7 @@ export default function BookReader() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to="/library" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-brand-800">
+      <Link to="/library" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-accent-800">
         <ArrowLeft className="size-4" /> Library
       </Link>
 

@@ -27,6 +27,10 @@ export function AuthProvider({ children }) {
     [start],
   )
   const register = useCallback(async (form) => start(await api.post('/auth/register', form)), [start])
+  const loginWithGoogle = useCallback(
+    async (credential) => start(await api.post('/auth/google', { credential })),
+    [start],
+  )
 
   const logout = useCallback(async () => {
     try {
@@ -45,7 +49,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, saveProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout, saveProfile }}>
       {children}
     </AuthContext.Provider>
   )

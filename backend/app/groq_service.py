@@ -29,6 +29,22 @@ class AIError(Exception):
         self.code = code
 
 
+# Emoji the model may still emit: pictographs in the U+1Fxxx planes, symbols that default to
+# emoji presentation, any BMP symbol followed by the emoji variation selector, and joiners.
+# Text-style symbols students need (✓, ♀, ♂, arrows, ©) are kept.
+EMOJI_RE = re.compile(
+    "(?:[\U0001F000-\U0001FAFF]|[ -⯿]️"
+    "|[⌚⌛⏩-⏬⏰⏳◽◾☔☕♈-♓♿⚓"
+    "⚡⚪⚫⚽⚾⛄⛅⛎⛔⛪⛲⛳⛵⛺⛽"
+    "✅✊✋✨❌❎❓-❕❗➕-➗➰➿"
+    "⬛⬜⭐⭕])[ \t]?"
+)
+
+
+def strip_emoji(text: str) -> str:
+    return re.sub("[️⃣‍]", "", EMOJI_RE.sub("", text))
+
+
 def is_configured() -> bool:
     return bool(settings.GROQ_API_KEY)
 
@@ -82,8 +98,9 @@ async def complete(
                     text = res.json()["choices"][0]["message"]["content"]
                 except (KeyError, IndexError, ValueError, TypeError):
                     text = None
-                if text and text.strip():
-                    return text.strip()
+                text = strip_emoji(text).strip() if text else ""
+                if text:
+                    return text
                 last_error = AIError("The AI returned an empty answer. Please try again.")
                 continue
 

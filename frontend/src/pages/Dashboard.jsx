@@ -49,13 +49,13 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       <header>
-        <p className="text-sm font-semibold text-brand-700">{describeProfile(profile)}</p>
+        <p className="text-sm font-semibold text-accent-700">{describeProfile(profile)}</p>
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight">
           {greeting()}, {(user.full_name || user.username).split(' ')[0]}
         </h1>
         {profile.goals.length > 0 && (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-stone-600">
-            <Target className="size-4 text-brand-600" />
+            <Target className="size-4 text-accent-600" />
             Working towards: {profile.goals.join(', ')}
           </p>
         )}
@@ -68,7 +68,7 @@ export default function Dashboard() {
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Your study stats">
         {tiles.map(({ icon: Icon, label, value }) => (
           <Card key={label} className="p-4">
-            <Icon className="size-5 text-brand-600" />
+            <Icon className="size-5 text-accent-600" />
             <p className="mt-3 text-2xl font-bold tabular-nums">{value ?? '–'}</p>
             <p className="text-sm text-stone-600">{label}</p>
           </Card>
@@ -81,14 +81,14 @@ export default function Dashboard() {
             <h2 className="font-display text-xl font-semibold">{heading}</h2>
             <p className="text-sm text-stone-600">Picked for {describeProfile(profile)}. Open one to get lesson notes and a quiz.</p>
           </div>
-          <Link to="/learn" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">Browse all</Link>
+          <Link to="/learn" className="shrink-0 text-sm font-semibold text-accent-700 hover:underline">Browse all</Link>
         </div>
 
         {rec.loading && <Spinner />}
         <Notice error={rec.error} onRetry={rec.reload} />
         {rec.data?.can_suggest && (
           <Card className="mb-3 flex flex-wrap items-center justify-between gap-3 border-brand-200 bg-brand-50 p-4">
-            <p className="min-w-0 flex-1 text-sm text-brand-900">
+            <p className="min-w-0 flex-1 text-sm text-accent-900">
               We don't have a ready-made course list for <strong>{profile.department}</strong> at {profile.class_level} yet.
               Let the AI build one from the Nigerian minimum standards.
             </p>
@@ -128,7 +128,7 @@ export default function Dashboard() {
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10"><Library className="size-5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Visit the e-library</span>
-          <span className="block text-sm text-brand-100">Textbooks, past questions and AI study guides for your level.</span>
+          <span className="block text-sm text-accent-100">Textbooks, past questions and AI study guides for your level.</span>
         </span>
       </Link>
     </div>
@@ -139,8 +139,8 @@ function Recent({ title, to, icon: Icon, items, loading, empty, render }) {
   return (
     <Card className="p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Icon className="size-4 text-brand-600" />{title}</h2>
-        <Link to={to} className="text-sm font-semibold text-brand-700 hover:underline">Open</Link>
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Icon className="size-4 text-accent-600" />{title}</h2>
+        <Link to={to} className="text-sm font-semibold text-accent-700 hover:underline">Open</Link>
       </div>
       {loading && <Spinner className="py-4" />}
       {items?.length === 0 && <p className="py-3 text-sm text-stone-500">{empty}</p>}
@@ -149,7 +149,7 @@ function Recent({ title, to, icon: Icon, items, loading, empty, render }) {
           const row = render(item)
           return (
             <li key={row.key}>
-              <Link to={row.to} className="flex items-center justify-between gap-3 py-2.5 hover:text-brand-800">
+              <Link to={row.to} className="flex items-center justify-between gap-3 py-2.5 hover:text-accent-800">
                 <span className="truncate text-sm font-medium">{row.title}</span>
                 <span className="shrink-0 text-xs text-stone-500">{row.meta.filter(Boolean).join(' · ')}</span>
               </Link>

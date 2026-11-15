@@ -60,8 +60,8 @@ export default function LibraryPage() {
         {books.data?.map((book) => {
           const Icon = KIND_ICONS[book.kind] || BookText
           return (
-            <Link key={book.id} to={`/library/${book.id}`} className="flex gap-4 rounded-2xl border border-line bg-white p-4 transition-colors hover:border-brand-400">
-              <span className={cx('grid h-20 w-14 shrink-0 place-items-center rounded-lg', book.is_ai_generated ? 'bg-amber-100 text-amber-800' : 'bg-brand-100 text-brand-800')}>
+            <Link key={book.id} to={`/library/${book.id}`} className="flex gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand-400">
+              <span className={cx('grid h-20 w-14 shrink-0 place-items-center rounded-lg', book.is_ai_generated ? 'bg-amber-100 text-amber-800' : 'bg-brand-100 text-accent-800')}>
                 <Icon className="size-6" />
               </span>
               <span className="min-w-0 flex-1">

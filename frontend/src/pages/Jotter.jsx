@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft, Bold, Check, Code, Copy, Eye, Heading2, Italic, Lightbulb, List, ListChecks, ListOrdered,
   NotebookPen, Pencil, Plus, Quote, Search, Sparkles, TextSelect, Trash2, X,
 } from 'lucide-react'
+import { useConfirmDelete, useFeedback } from '../components/feedback'
 import { Button, Card, Chip, EmptyState, Md, Notice, Spinner, cx, inputCls } from '../components/ui'
 import { api, timeAgo } from '../lib/api'
 import { useLoad } from '../lib/hooks'
+import { useOpenTask } from '../lib/tasks'
 
 const TOOLS = [
   { icon: Heading2, label: 'Heading', prefix: '## ', line: true },
@@ -26,6 +28,10 @@ const AI_ACTIONS = [
 
 export default function Jotter() {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { toast } = useFeedback()
+  const confirmDelete = useConfirmDelete()
   const { data: notes, error, loading, reload, setData: setNotes } = useLoad(() => api.get('/notes'))
   const [activeId, setActiveId] = useState(null)
   const [draft, setDraft] = useState(null) // {title, subject, content}
@@ -38,6 +44,7 @@ export default function Jotter() {
   const editor = useRef(null)
   const latest = useRef({ activeId, draft })
   latest.current = { activeId, draft }
+  useOpenTask(activeId && draft && { key: `note-${activeId}`, kind: 'note', label: draft.title || 'Untitled note', to: `/jotter?note=${activeId}` })
 
   const subjects = useMemo(() => [...new Set((notes || []).map((n) => n.subject).filter(Boolean))].sort(), [notes])
   const visible = useMemo(() => {
@@ -56,15 +63,23 @@ export default function Jotter() {
     setAi({ loading: false, error: null, result: null, title: '' })
   }
 
-  // Open the note named in ?note=ID (links from the dashboard).
+  // Open the note named in ?note=ID (dashboard, taskbar and search links).
   useEffect(() => {
     const wanted = Number(params.get('note'))
     if (!notes || !wanted) return
     const note = notes.find((n) => n.id === wanted)
-    if (note) open(note)
     setParams({}, { replace: true })
+    if (note && note.id !== latest.current.activeId) flush().then(() => open(note))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notes])
+  }, [notes, params])
+
+  // "New note" from the search palette.
+  useEffect(() => {
+    if (!notes || !location.state?.create) return
+    navigate('.', { replace: true, state: null })
+    create()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notes, location.state])
 
   const save = async (id, data) => {
     setStatus('saving')
@@ -104,9 +119,10 @@ export default function Jotter() {
   }
 
   const remove = async () => {
-    if (!window.confirm('Delete this note? This cannot be undone.')) return
-    await api.del(`/notes/${activeId}`)
-    setNotes((list) => list.filter((n) => n.id !== activeId))
+    const id = activeId
+    const deleted = await confirmDelete('this note', () => api.del(`/notes/${id}`))
+    if (!deleted) return
+    setNotes((list) => list.filter((n) => n.id !== id))
     setActiveId(null)
     setDraft(null)
   }
@@ -190,7 +206,7 @@ export default function Jotter() {
                 onClick={async () => { await flush(); open(note) }}
                 className={cx(
                   'w-full rounded-xl border p-3 text-left transition-colors',
-                  note.id === activeId ? 'border-brand-500 bg-brand-50' : 'border-line bg-white hover:border-brand-300',
+                  note.id === activeId ? 'border-brand-500 bg-brand-50' : 'border-line bg-surface hover:border-brand-300',
                 )}
               >
                 <span className="block truncate text-sm font-semibold">{note.title}</span>
@@ -224,7 +240,7 @@ export default function Jotter() {
                 <ArrowLeft className="size-4" />
               </button>
               <span className="flex-1 text-xs font-medium text-stone-500" aria-live="polite">
-                {status === 'saved' && <span className="inline-flex items-center gap-1 text-brand-700"><Check className="size-3.5" /> Saved</span>}
+                {status === 'saved' && <span className="inline-flex items-center gap-1 text-accent-700"><Check className="size-3.5" /> Saved</span>}
                 {status === 'dirty' && 'Unsaved changes…'}
                 {status === 'saving' && 'Saving…'}
                 {status === 'error' && (
@@ -233,7 +249,7 @@ export default function Jotter() {
               </span>
               <div className="flex rounded-lg bg-stone-100 p-0.5 text-xs font-semibold">
                 {[['write', 'Write', Pencil], ['preview', 'Preview', Eye]].map(([key, label, Icon]) => (
-                  <button key={key} onClick={() => setMode(key)} className={cx('flex items-center gap-1.5 rounded-md px-2.5 py-1.5', mode === key ? 'bg-white shadow-sm' : 'text-stone-600')}>
+                  <button key={key} onClick={() => setMode(key)} className={cx('flex items-center gap-1.5 rounded-md px-2.5 py-1.5', mode === key ? 'bg-surface shadow-sm' : 'text-stone-600')}>
                     <Icon className="size-3.5" />{label}
                   </button>
                 ))}
@@ -250,7 +266,7 @@ export default function Jotter() {
                 value={draft.title} onChange={(e) => edit({ title: e.target.value })}
               />
               <input
-                className="mt-1 w-full bg-transparent text-sm font-medium text-brand-800 placeholder:text-stone-400 focus:outline-none"
+                className="mt-1 w-full bg-transparent text-sm font-medium text-accent-800 placeholder:text-stone-400 focus:outline-none"
                 placeholder="Subject or course (e.g. Chemistry, GST 111)" aria-label="Subject" list="note-subjects" maxLength={120}
                 value={draft.subject} onChange={(e) => edit({ subject: e.target.value })}
               />
@@ -261,7 +277,7 @@ export default function Jotter() {
               <>
                 <div className="mt-3 flex flex-wrap gap-0.5 border-y border-line bg-stone-50 px-3 py-1.5" role="toolbar" aria-label="Formatting">
                   {TOOLS.map((tool) => (
-                    <button key={tool.label} title={tool.label} aria-label={tool.label} onClick={() => applyTool(tool)} className="rounded-md p-2 text-stone-600 hover:bg-white hover:text-ink">
+                    <button key={tool.label} title={tool.label} aria-label={tool.label} onClick={() => applyTool(tool)} className="rounded-md p-2 text-stone-600 hover:bg-surface hover:text-ink">
                       <tool.icon className="size-4" />
                     </button>
                   ))}
@@ -286,7 +302,7 @@ export default function Jotter() {
           {/* AI helpers */}
           <Card className="p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 flex items-center gap-1.5 text-sm font-semibold text-brand-800"><Sparkles className="size-4" /> AI helpers</span>
+              <span className="mr-1 flex items-center gap-1.5 text-sm font-semibold text-accent-800"><Sparkles className="size-4" /> AI helpers</span>
               {AI_ACTIONS.map((item) => (
                 <Button
                   key={item.action} variant="soft" size="sm" icon={item.icon}
@@ -310,15 +326,15 @@ export default function Jotter() {
             {ai.result && (
               <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50/50 p-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-semibold text-brand-900">{ai.title}</h3>
-                  <button aria-label="Dismiss" onClick={() => setAi({ loading: false, error: null, result: null, title: '' })} className="rounded-lg p-1.5 text-stone-500 hover:bg-white">
+                  <h3 className="font-display text-lg font-semibold text-accent-900">{ai.title}</h3>
+                  <button aria-label="Dismiss" onClick={() => setAi({ loading: false, error: null, result: null, title: '' })} className="rounded-lg p-1.5 text-stone-500 hover:bg-surface">
                     <X className="size-4" />
                   </button>
                 </div>
                 <Md>{ai.result}</Md>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button size="sm" icon={Plus} onClick={insertResult}>Add to my note</Button>
-                  <Button size="sm" variant="secondary" icon={Copy} onClick={() => navigator.clipboard?.writeText(ai.result)}>Copy</Button>
+                  <Button size="sm" variant="secondary" icon={Copy} onClick={() => navigator.clipboard?.writeText(ai.result).then(() => toast('Copied'), () => toast('Copy is blocked here. Select the text instead.', 'error'))}>Copy</Button>
                 </div>
               </div>
             )}

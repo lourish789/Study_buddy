@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { GraduationCap, History, MessageCircle, Plus, Send, Trash2, X } from 'lucide-react'
+import { useConfirmDelete } from '../components/feedback'
 import { Badge, Button, Md, Notice, Spinner, cx, inputCls } from '../components/ui'
 import { api, timeAgo } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { describeProfile } from '../lib/constants'
 import { useLoad } from '../lib/hooks'
+import { useOpenTask } from '../lib/tasks'
 
 const STARTERS = {
   primary: ['Explain fractions with an example', 'Help me with my spelling words', 'What are living and non-living things?'],
@@ -21,16 +23,18 @@ export default function Chat() {
   const rec = useLoad(() => api.get('/curriculum/recommended'))
   const [threadId, setThreadId] = useState(null)
   const [messages, setMessages] = useState([])
-  const [subject, setSubject] = useState(location.state?.subject || '')
-  const [input, setInput] = useState(location.state?.draft || '')
+  const [subject, setSubject] = useState('')
+  const [input, setInput] = useState('')
   const [loadingThread, setLoadingThread] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
   const [showThreads, setShowThreads] = useState(false)
   const bottom = useRef(null)
   const box = useRef(null)
+  const confirmDelete = useConfirmDelete()
 
   const active = threads.data?.find((t) => t.id === threadId)
+  useOpenTask(active && { key: `chat-${active.id}`, kind: 'chat', label: active.title, to: `/chat?thread=${active.id}` })
   const subjectOptions = [...new Set((rec.data?.subjects ?? []).map((s) => (s.code ? `${s.code} ${s.name}` : s.name)))]
 
   const openThread = async (id) => {
@@ -58,7 +62,7 @@ export default function Chat() {
     box.current?.focus()
   }
 
-  // Open the thread named in ?thread=ID (links from the dashboard).
+  // Open the thread named in ?thread=ID (dashboard, taskbar and search links).
   useEffect(() => {
     const wanted = Number(params.get('thread'))
     if (wanted) {
@@ -66,7 +70,17 @@ export default function Chat() {
       setParams({}, { replace: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [params])
+
+  // Start a fresh chat when asked to (Ask AI buttons), optionally about a subject with a drafted question.
+  useEffect(() => {
+    const state = location.state
+    if (!state || !(state.fresh || state.subject !== undefined || state.draft)) return
+    newChat()
+    setSubject(state.subject || '')
+    setInput(state.draft || '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key])
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -103,8 +117,8 @@ export default function Chat() {
   }
 
   const removeThread = async (id) => {
-    if (!window.confirm('Delete this chat?')) return
-    await api.del(`/chat/threads/${id}`)
+    const deleted = await confirmDelete('this chat', () => api.del(`/chat/threads/${id}`))
+    if (!deleted) return
     threads.setData((list) => list.filter((t) => t.id !== id))
     if (id === threadId) newChat()
   }
@@ -114,11 +128,11 @@ export default function Chat() {
   }
 
   return (
-    <div className="-mx-4 -mb-28 -mt-6 flex h-[calc(100dvh-8.25rem)] sm:-mx-6 md:-mb-12 md:-mt-10 md:h-dvh">
+    <div className="flex h-full">
       {/* Thread list */}
       <aside
         className={cx(
-          'fixed inset-0 z-40 flex-col border-r border-line bg-white md:static md:z-auto md:flex md:w-72 md:shrink-0',
+          'fixed inset-0 z-40 flex-col border-r border-line bg-surface md:static md:z-auto md:flex md:w-72 md:shrink-0',
           showThreads ? 'flex' : 'hidden',
         )}
       >
@@ -135,7 +149,7 @@ export default function Chat() {
                 <span className="block truncate text-sm font-semibold">{t.title}</span>
                 <span className="block truncate text-xs text-stone-500">{t.subject || 'General'} · {timeAgo(t.updated_at)}</span>
               </button>
-              <button aria-label={`Delete chat ${t.title}`} onClick={() => removeThread(t.id)} className="mr-1 rounded-lg p-2 text-stone-400 hover:bg-white hover:text-red-700 md:opacity-0 md:focus:opacity-100 md:group-hover:opacity-100">
+              <button aria-label={`Delete chat ${t.title}`} onClick={() => removeThread(t.id)} className="mr-1 rounded-lg p-2 text-stone-400 hover:bg-surface hover:text-red-700 md:opacity-0 md:focus:opacity-100 md:group-hover:opacity-100">
                 <Trash2 className="size-4" />
               </button>
             </div>
@@ -145,7 +159,7 @@ export default function Chat() {
 
       {/* Conversation */}
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-line bg-white px-4 py-3">
+        <header className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3">
           <button aria-label="Chat history" onClick={() => setShowThreads(true)} className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 md:hidden">
             <History className="size-5" />
           </button>
@@ -176,7 +190,7 @@ export default function Chat() {
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                   {(STARTERS[user.profile.tier] || STARTERS.secondary).map((s) => (
-                    <button key={s} onClick={() => { setInput(s); box.current?.focus() }} className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:border-brand-300 hover:bg-brand-50">
+                    <button key={s} onClick={() => { setInput(s); box.current?.focus() }} className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-stone-700 hover:border-brand-300 hover:bg-brand-50">
                       {s.trim().replace(/:$/, '')}…
                     </button>
                   ))}
@@ -190,15 +204,15 @@ export default function Chat() {
                 </div>
               ) : (
                 <div key={m.id} className="flex gap-3">
-                  <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800"><GraduationCap className="size-4" /></span>
-                  <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3"><Md>{m.content}</Md></div>
+                  <span className="mt-1 grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-accent-800"><GraduationCap className="size-4" /></span>
+                  <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3"><Md>{m.content}</Md></div>
                 </div>
               ),
             )}
             {sending && (
               <div className="flex gap-3" role="status" aria-label="Study Buddy is typing">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-800"><GraduationCap className="size-4" /></span>
-                <div className="typing rounded-2xl rounded-tl-md border border-line bg-white px-4 py-3.5"><span /><span /><span /></div>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-accent-800"><GraduationCap className="size-4" /></span>
+                <div className="typing rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3.5"><span /><span /><span /></div>
               </div>
             )}
             <Notice error={error} onRetry={error?.isAI ? send : undefined} />
@@ -206,12 +220,12 @@ export default function Chat() {
           </div>
         </div>
 
-        <form onSubmit={send} className="border-t border-line bg-white px-4 py-3">
+        <form onSubmit={send} className="border-t border-line bg-surface px-4 py-3">
           <div className="mx-auto flex max-w-3xl items-end gap-2">
             <textarea
               ref={box}
               rows={1}
-              className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-line bg-white px-4 py-2.5 text-[0.95rem] placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 [field-sizing:content]"
+              className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-line bg-surface px-4 py-2.5 text-[0.95rem] placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 [field-sizing:content]"
               placeholder="Type your question…"
               aria-label="Your question"
               maxLength={8000}

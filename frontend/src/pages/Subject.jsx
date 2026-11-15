@@ -5,8 +5,9 @@ import {
 } from 'lucide-react'
 import Quiz from '../components/Quiz'
 import { Badge, Button, Card, Chip, EmptyState, Md, Notice, Spinner, cx, inputCls } from '../components/ui'
-import { api } from '../lib/api'
+import { api, scrollWorkspaceTop } from '../lib/api'
 import { useLoad } from '../lib/hooks'
+import { useOpenTask } from '../lib/tasks'
 
 /** Turns a lesson into Markdown so it can be saved to the Jotter. */
 function lessonToMarkdown(lesson) {
@@ -42,6 +43,7 @@ export default function Subject() {
 
   const info = subject.data
   const label = info ? `${info.code ? `${info.code} ` : ''}${info.name}` : ''
+  useOpenTask(info && { key: `lesson-${info.id}`, kind: 'lesson', label, to: `/learn/${info.id}` })
 
   useEffect(() => {
     if (info) setLevel(info.default_level)
@@ -68,7 +70,7 @@ export default function Subject() {
     setTopic(title)
     setSaved(false)
     setLesson({ data: null, loading: true, error: null })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollWorkspaceTop()
     try {
       const res = await api.post(`/subjects/${subjectId}/lesson`, { topic: title, level, refresh })
       setLesson({ data: res.lesson, loading: false, error: null })
@@ -91,7 +93,7 @@ export default function Subject() {
   const data = lesson.data
   return (
     <div>
-      <Link to="/learn" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-brand-800">
+      <Link to="/learn" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-accent-800">
         <ArrowLeft className="size-4" /> Curriculum
       </Link>
       <div className="mb-6">
@@ -128,10 +130,10 @@ export default function Subject() {
                   onClick={() => openLesson(t.title)}
                   className={cx(
                     'flex w-full gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
-                    topic === t.title ? 'bg-brand-50 text-brand-900' : 'hover:bg-stone-100',
+                    topic === t.title ? 'bg-brand-50 text-accent-900' : 'hover:bg-stone-100',
                   )}
                 >
-                  <span className="mt-0.5 text-xs font-bold tabular-nums text-brand-700">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="mt-0.5 text-xs font-bold tabular-nums text-accent-700">{String(i + 1).padStart(2, '0')}</span>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold leading-snug">{t.title}</span>
                     {t.description && <span className="mt-0.5 line-clamp-2 block text-xs text-stone-600">{t.description}</span>}
@@ -154,7 +156,7 @@ export default function Subject() {
 
         <div className="min-w-0">
           {topic && (
-            <button onClick={() => setTopic('')} className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 lg:hidden">
+            <button onClick={() => setTopic('')} className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-700 lg:hidden">
               <ArrowLeft className="size-4" /> All topics
             </button>
           )}
@@ -175,17 +177,17 @@ export default function Subject() {
                 {data.overview && <p className="mt-3 text-[1.04rem] leading-relaxed text-stone-700">{data.overview}</p>}
                 {data.objectives.length > 0 && (
                   <div className="mt-5 rounded-xl bg-brand-50 p-4">
-                    <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-brand-900"><Target className="size-4" /> By the end you should be able to</h3>
-                    <ul className="space-y-1.5 text-sm text-brand-950">
+                    <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-accent-900"><Target className="size-4" /> By the end you should be able to</h3>
+                    <ul className="space-y-1.5 text-sm text-accent-950">
                       {data.objectives.map((o) => (
-                        <li key={o} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand-600" />{o}</li>
+                        <li key={o} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-accent-600" />{o}</li>
                       ))}
                     </ul>
                   </div>
                 )}
                 {data.sections.map((s, i) => (
                   <section key={i} className="mt-7">
-                    {s.heading && <h3 className="mb-2 font-display text-xl font-semibold text-brand-900">{s.heading}</h3>}
+                    {s.heading && <h3 className="mb-2 font-display text-xl font-semibold text-accent-900">{s.heading}</h3>}
                     <Md reading>{s.content}</Md>
                   </section>
                 ))}
@@ -197,7 +199,7 @@ export default function Subject() {
                   <dl className="grid gap-3 sm:grid-cols-2">
                     {data.key_concepts.map((k) => (
                       <Card key={k.term} className="p-4">
-                        <dt className="font-semibold text-brand-900">{k.term}</dt>
+                        <dt className="font-semibold text-accent-900">{k.term}</dt>
                         <dd className="mt-1 text-sm leading-relaxed text-stone-700">{k.definition}</dd>
                       </Card>
                     ))}
@@ -207,7 +209,7 @@ export default function Subject() {
 
               {data.nigerian_examples.length > 0 && (
                 <section>
-                  <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold"><MapPin className="size-5 text-brand-600" /> Examples from everyday Nigeria</h3>
+                  <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold"><MapPin className="size-5 text-accent-600" /> Examples from everyday Nigeria</h3>
                   <div className="space-y-3">
                     {data.nigerian_examples.map((e, i) => (
                       <Card key={i} className="border-l-4 border-l-brand-500 p-4">
@@ -221,7 +223,7 @@ export default function Subject() {
 
               {data.quiz.length > 0 && (
                 <section>
-                  <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold"><ListChecks className="size-5 text-brand-600" /> Quick self-check</h3>
+                  <h3 className="mb-3 flex items-center gap-2 font-display text-lg font-semibold"><ListChecks className="size-5 text-accent-600" /> Quick self-check</h3>
                   <Quiz key={data.title} questions={data.quiz} />
                 </section>
               )}

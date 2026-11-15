@@ -1,8 +1,10 @@
+import { send } from '@transport'
+import { store } from './storage'
+
 const TOKEN_KEY = 'studybuddy_token'
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY)
-export const setToken = (token) =>
-  token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY)
+export const getToken = () => store.get(TOKEN_KEY)
+export const setToken = (token) => store.set(TOKEN_KEY, token || null)
 
 export class ApiError extends Error {
   constructor(message, status, code) {
@@ -27,38 +29,41 @@ function describe(detail) {
   return 'Something went wrong. Please try again.'
 }
 
-async function request(method, path, body) {
-  const headers = {}
-  const token = getToken()
-  if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+// Emoji (pictographs shown in colour, flags, keycaps, joined sequences) are removed from
+// everything the UI displays. Text-style symbols such as ✓, ♀, ♂ and arrows are kept.
+const EMOJI =
+  /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\u200D(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F?))*[\u{1F3FB}-\u{1F3FF}]?[ \t]?/gu
 
+export const noEmoji = (text) => text.replace(EMOJI, '').replace(/[\uFE0F\u20E3]/g, '')
+
+function clean(value) {
+  if (typeof value === 'string') return noEmoji(value)
+  if (Array.isArray(value)) return value.map(clean)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clean(v)]))
+  }
+  return value
+}
+
+async function request(method, path, body) {
+  const token = getToken()
   let res
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    })
+    res = await send(method, path, body, token)
   } catch {
     throw new ApiError('Cannot reach the Study Buddy server. Is the backend running?', 0, 'network')
   }
 
-  if (res.status === 204) return null
-  let data = null
-  try {
-    data = await res.json()
-  } catch {
-    /* non-JSON body */
-  }
-  if (!res.ok) {
-    if (res.status === 401 && token && !path.startsWith('/auth/')) {
+  const { status, data } = res
+  if (status === 204) return null
+  if (status >= 400) {
+    if (status === 401 && token && !path.startsWith('/auth/')) {
       setToken(null)
       window.dispatchEvent(new Event('studybuddy:logout'))
     }
-    throw new ApiError(describe(data?.detail), res.status, data?.code)
+    throw new ApiError(describe(data?.detail), status, data?.code)
   }
-  return data
+  return clean(data)
 }
 
 export const api = {
@@ -83,4 +88,11 @@ export function timeAgo(value) {
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`
   return date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+// The workspace (not the window) scrolls inside the app shell.
+export function scrollWorkspaceTop(smooth = true) {
+  const el = document.getElementById('workspace')
+  if (el) el.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' })
+  else window.scrollTo({ top: 0 })
 }

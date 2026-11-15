@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { BookOpen, GraduationCap, MessageCircle, NotebookPen, ShieldCheck } from 'lucide-react'
+import GoogleButton from '../components/GoogleButton'
 import { Button, Field, Notice, Spinner, cx, inputCls } from '../components/ui'
 import { useAuth } from '../lib/auth'
 
@@ -11,17 +12,18 @@ const POINTS = [
 ]
 
 export default function Login() {
-  const { user, loading, login, register } = useAuth()
+  const { user, loading, login, register, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState({ full_name: '', username: '', email: '', identifier: '', password: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
-  if (loading) return <Spinner className="min-h-dvh" />
+  if (loading) return <Spinner className="min-h-full" />
   if (user) return <Navigate to="/" replace />
 
   const field = (name) => ({
+    id: `auth-${name}`,
     value: form[name],
     onChange: (e) => setForm((f) => ({ ...f, [name]: e.target.value })),
   })
@@ -53,7 +55,7 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-full lg:grid-cols-[1.05fr_1fr]">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-brand-800 p-12 text-white lg:flex">
         <div className="flex items-center gap-2.5">
           <span className="grid size-10 place-items-center rounded-xl bg-white/15">
@@ -67,7 +69,7 @@ export default function Login() {
           </h1>
           <ul className="mt-8 space-y-4">
             {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-brand-50">
+              <li key={text} className="flex items-center gap-3 text-accent-50">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/10">
                   <Icon className="size-[18px]" />
                 </span>
@@ -76,7 +78,7 @@ export default function Login() {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-brand-200">Built around the Nigerian curriculum: Primary, Secondary and Tertiary.</p>
+        <p className="text-sm text-accent-200">Built around the Nigerian curriculum: Primary, Secondary and Tertiary.</p>
         <div aria-hidden className="absolute -bottom-24 -right-24 size-80 rounded-full border-[40px] border-white/5" />
       </section>
 
@@ -102,14 +104,27 @@ export default function Login() {
                 key={key}
                 type="button"
                 onClick={() => { setMode(key); setError(null) }}
-                className={cx('rounded-lg py-2', mode === key ? 'bg-white shadow-sm' : 'text-stone-600')}
+                className={cx('rounded-lg py-2', mode === key ? 'bg-surface shadow-sm' : 'text-stone-600')}
               >
                 {label}
               </button>
             ))}
           </div>
 
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <div className="mt-6">
+            <GoogleButton
+              disabled={busy}
+              onCredential={(credential) => run(() => loginWithGoogle(credential))}
+              onError={setError}
+            />
+          </div>
+          <div className="my-5 flex items-center gap-3 text-xs font-medium text-stone-500">
+            <span className="h-px flex-1 bg-line" />
+            or with your email
+            <span className="h-px flex-1 bg-line" />
+          </div>
+
+          <form onSubmit={submit} className="space-y-4">
             {mode === 'register' ? (
               <>
                 <Field label="Full name">
@@ -147,7 +162,7 @@ export default function Login() {
             Try the demo student (SSS 2 Science)
           </Button>
 
-          <Link to="/admin" className="mt-8 flex items-center justify-center gap-2 text-sm font-medium text-stone-500 hover:text-brand-800">
+          <Link to="/admin" className="mt-8 flex items-center justify-center gap-2 text-sm font-medium text-stone-500 hover:text-accent-800">
             <ShieldCheck className="size-4" />
             Open Admin view
           </Link>

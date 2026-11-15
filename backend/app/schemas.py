@@ -22,6 +22,10 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class GoogleLoginIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096)  # Google Identity Services ID token
+
+
 class ProfileOut(ORM):
     tier: Optional[str] = None
     class_level: str = ""

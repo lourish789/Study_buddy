@@ -49,13 +49,13 @@ export default function Profile() {
       </PageHeader>
 
       <Card className="mb-5 flex flex-wrap items-center gap-4 p-5">
-        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-100 font-display text-2xl font-bold text-brand-800">
+        <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-100 font-display text-2xl font-bold text-accent-800">
           {(user.full_name || user.username).charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-semibold">{user.full_name || user.username}</p>
           <p className="truncate text-sm text-stone-600">@{user.username} · {user.email}</p>
-          <p className="text-sm font-medium text-brand-700">{describeProfile(user.profile)} · Joined {joined}</p>
+          <p className="text-sm font-medium text-accent-700">{describeProfile(user.profile)} · Joined {joined}</p>
         </div>
       </Card>
 
@@ -107,7 +107,7 @@ export default function Profile() {
           <Notice error={state.error} />
           <div className="flex items-center gap-3 border-t border-line pt-5">
             <Button icon={Save} loading={state.saving} disabled={!academicComplete(form)} onClick={save}>Save changes</Button>
-            {state.saved && <span className="flex items-center gap-1.5 text-sm font-medium text-brand-700"><Check className="size-4" /> Profile updated</span>}
+            {state.saved && <span className="flex items-center gap-1.5 text-sm font-medium text-accent-700"><Check className="size-4" /> Profile updated</span>}
             {!academicComplete(form) && <span className="text-sm text-stone-500">Complete your academic details to save.</span>}
           </div>
         </Card>
