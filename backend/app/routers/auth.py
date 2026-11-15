@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from typing import Optional
 
@@ -5,13 +6,61 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..database import get_db
 from ..deps import (_bearer, create_session, get_current_user, hash_password, log_activity,
                     verify_password)
+from ..google_auth import verify_credential
 from ..models import ActivityLog, AuthSession, ChatMessage, ChatThread, JotterNote, Profile, User, utcnow
-from ..schemas import AuthOut, LoginIn, ProfileIn, RegisterIn, UserOut
+from ..schemas import AuthOut, GoogleLoginIn, LoginIn, ProfileIn, RegisterIn, UserOut
 
 router = APIRouter(tags=["auth & profile"])
+
+# Accounts created through Google have no password; this marker never matches verify_password.
+NO_PASSWORD = "!google"
+
+
+@router.get("/auth/config")
+def auth_config():
+    """Public sign-in options for the login page."""
+    return {"google_client_id": settings.GOOGLE_CLIENT_ID}
+
+
+def _free_username(db: Session, email: str) -> str:
+    base = re.sub(r"[^A-Za-z0-9_.-]", "", email.split("@")[0])[:50]
+    if len(base) < 3:
+        base = f"{base}student"
+    candidate, n = base, 1
+    while db.scalar(select(User.id).where(func.lower(User.username) == candidate.lower())):
+        n += 1
+        candidate = f"{base}{n}"
+    return candidate
+
+
+@router.post("/auth/google", response_model=AuthOut)
+async def google_login(body: GoogleLoginIn, db: Session = Depends(get_db)):
+    """Signs in with a Google ID token, creating the account on first use.
+
+    An existing account with the same (Google-verified) email is signed in, so students who
+    registered with a password can also use Google.
+    """
+    claims = await verify_credential(body.credential)
+    email = claims["email"].strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    created = user is None
+    if created:
+        user = User(username=_free_username(db, email), email=email,
+                    full_name=(claims.get("name") or "").strip()[:120], password_hash=NO_PASSWORD)
+        user.profile = Profile()
+        db.add(user)
+        db.flush()
+    elif not user.full_name and claims.get("name"):
+        user.full_name = claims["name"].strip()[:120]
+    token = create_session(db, user)
+    user.last_active = utcnow()
+    log_activity(db, user.id, "auth", "google_register" if created else "google_login")
+    db.commit()
+    return {"token": token, "user": user}
 
 
 @router.post("/auth/register", response_model=AuthOut, status_code=201)

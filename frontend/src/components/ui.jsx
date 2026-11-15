@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { CircleAlert, LoaderCircle, RefreshCw, X } from 'lucide-react'
@@ -7,10 +7,11 @@ export const cx = (...parts) => parts.filter(Boolean).join(' ')
 
 const VARIANTS = {
   primary: 'bg-brand-700 text-white hover:bg-brand-800 shadow-sm',
-  secondary: 'bg-white text-ink border border-line hover:border-brand-300 hover:bg-brand-50',
-  soft: 'bg-brand-50 text-brand-800 hover:bg-brand-100',
+  secondary: 'bg-surface text-ink border border-line hover:border-brand-300 hover:bg-brand-50',
+  soft: 'bg-brand-50 text-accent-800 hover:bg-brand-100',
   ghost: 'text-stone-600 hover:bg-stone-200/60 hover:text-ink',
-  danger: 'bg-white text-red-700 border border-red-200 hover:bg-red-50',
+  danger: 'bg-surface text-red-700 border border-red-200 hover:bg-red-50',
+  dangerSolid: 'bg-danger text-white hover:opacity-90 shadow-sm',
 }
 const SIZES = {
   sm: 'h-8 px-3 text-sm gap-1.5',
@@ -38,9 +39,70 @@ export function Button({ variant = 'primary', size = 'md', loading, icon: Icon, 
   )
 }
 
+/** Square icon-only control for bars and toolbars. Always pass a `label`. */
+export function IconButton({ icon: Icon, label, active, className, children, ...props }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      {...props}
+      className={cx(
+        'relative inline-grid size-9 shrink-0 place-items-center rounded-lg transition-colors',
+        active ? 'bg-brand-50 text-accent-800' : 'text-stone-600 hover:bg-stone-100 hover:text-ink',
+        className,
+      )}
+    >
+      <Icon className="size-[18px]" />
+      {children}
+    </button>
+  )
+}
+
+/**
+ * Small floating panel anchored to its trigger. Wrap trigger + Popover in a `relative` element;
+ * clicks outside that wrapper or Escape close it.
+ */
+export function Popover({ open, onClose, side = 'bottom', align = 'right', className, children, label }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e) => {
+      const wrapper = ref.current?.parentElement
+      if (wrapper && !wrapper.contains(e.target)) onClose()
+    }
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('touchstart', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('touchstart', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open, onClose])
+
+  if (!open) return null
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label={label}
+      className={cx(
+        'absolute z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-3 text-ink shadow-xl',
+        side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
+        align === 'right' ? 'right-0' : 'left-0',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
 export function Card({ className, children, ...props }) {
   return (
-    <div {...props} className={cx('rounded-2xl border border-line bg-white', className)}>
+    <div {...props} className={cx('rounded-2xl border border-line bg-surface', className)}>
       {children}
     </div>
   )
@@ -49,7 +111,7 @@ export function Card({ className, children, ...props }) {
 export function Spinner({ label, className }) {
   return (
     <div className={cx('flex items-center justify-center gap-3 py-10 text-stone-500', className)} role="status">
-      <LoaderCircle className="size-5 animate-spin text-brand-600" />
+      <LoaderCircle className="size-5 animate-spin text-accent-600" />
       {label && <span className="text-sm">{label}</span>}
     </div>
   )
@@ -59,7 +121,7 @@ export function EmptyState({ icon: Icon, title, text, children }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       {Icon && (
-        <div className="mb-4 grid size-12 place-items-center rounded-full bg-brand-50 text-brand-700">
+        <div className="mb-4 grid size-12 place-items-center rounded-full bg-brand-50 text-accent-700">
           <Icon className="size-6" />
         </div>
       )}
@@ -109,14 +171,14 @@ export function Modal({ open, title, onClose, children, footer, wide }) {
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
         className={cx(
-          'flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl',
+          'flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-surface shadow-xl sm:rounded-2xl',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
         )}
       >
@@ -142,7 +204,7 @@ export function Md({ children, reading, className }) {
 }
 
 export const inputCls =
-  'w-full rounded-lg border border-line bg-white px-3 h-10 text-sm text-ink placeholder:text-stone-400 ' +
+  'w-full rounded-lg border border-line bg-surface px-3 h-10 text-sm text-ink placeholder:text-stone-400 ' +
   'focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20'
 
 export function Field({ label, hint, children, className }) {
@@ -165,7 +227,7 @@ export function Chip({ active, children, className, ...props }) {
         'rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
         active
           ? 'border-brand-700 bg-brand-700 text-white'
-          : 'border-line bg-white text-stone-700 hover:border-brand-300 hover:bg-brand-50',
+          : 'border-line bg-surface text-stone-700 hover:border-brand-300 hover:bg-brand-50',
         className,
       )}
     >
@@ -177,7 +239,7 @@ export function Chip({ active, children, className, ...props }) {
 export function Badge({ children, tone = 'stone' }) {
   const tones = {
     stone: 'bg-stone-100 text-stone-700',
-    brand: 'bg-brand-50 text-brand-800',
+    brand: 'bg-brand-50 text-accent-800',
     sun: 'bg-amber-100 text-amber-900',
   }
   return (

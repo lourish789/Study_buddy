@@ -10,7 +10,8 @@ An AI-powered study companion for Nigerian students in Primary (Basic 1–6), Se
 
 | Module | What it does |
 | --- | --- |
-| Login & onboarding | Username/email + password sign-up, then a 4-step wizard: education level, class/track or institution/faculty/department/level, learning goals, study style. |
+| Login & onboarding | Username/email + password, or Continue with Google. First sign-in runs a 4-step wizard: education level, class/track or institution/faculty/department/level, learning goals, study style. |
+| App shell | Collapsible sidebar, top navigation bar (breadcrumb, Ctrl+K search, Ask AI, theme switch, account menu), scrolling workspace, and a desktop taskbar with Home, open tasks, quick note, focus timer, AI status and clock. Phones get a bottom navigation bar with a centre Ask AI button. Light, dark and system themes. |
 | Dashboard | Subjects or courses matched to the student's profile, study stats, recent notes and chats. Tertiary students in an unlisted department can have the AI build their course list. |
 | Curriculum explorer | Browse every tier, stage, SSS track and department. Opening a subject generates a syllabus topic list; opening a topic generates a lesson note with key concepts, Nigerian examples and a 5-question self-check quiz. Generated content is cached. |
 | E-Library | Searchable catalogue of Nigerian curriculum textbooks, past questions and literature, plus AI-generated study guides and book summaries with an in-app reader. |
@@ -64,8 +65,26 @@ Set in `backend/.env`:
 | --- | --- | --- |
 | `GROQ_API_KEY` | none | Required for all AI features. Without it the app still runs and AI actions show a setup message. |
 | `GROQ_MODEL` | `llama-3.3-70b-versatile` | Any Groq chat model. |
+| `GOOGLE_CLIENT_ID` | none | Enables Continue with Google (see below). Without it the button explains how to switch it on. |
 | `DATABASE_URL` | SQLite file | e.g. `postgresql+psycopg://user:pass@host/db` (also `pip install "psycopg[binary]"`). |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins. |
+
+## Google sign-in
+
+1. In Google Cloud Console, open **APIs & Services > Credentials** and create an **OAuth client ID** of type **Web application**.
+2. Under **Authorized JavaScript origins**, add every address the frontend is served from, e.g. `http://localhost:5173` and your production URL.
+3. Put the client ID in `backend/.env` as `GOOGLE_CLIENT_ID` and restart the backend.
+
+The browser gets an ID token from Google; the backend checks it with Google (signature, expiry, audience, verified email) before signing the student in. A first Google sign-in creates the account; an existing account with the same email is signed in to.
+
+## Interface preview (no backend)
+
+```bash
+cd frontend
+npm run build:demo
+```
+
+This builds `frontend/dist-demo/study-buddy-preview.html`, a single self-contained page that runs the real interface against in-browser sample data (`src/demo/`). Lessons, chat answers and guides in it are pre-written samples, and nothing is saved after a reload. To refresh its curriculum and library data after changing `backend/app/seed.py`, regenerate `src/demo/data.json` from `/api/curriculum` and `/api/library`.
 
 ## Single-process deployment
 
@@ -101,6 +120,8 @@ frontend/
 ## Notes and limits
 
 - **Authentication is deliberately simple.** Sessions are bearer tokens stored in the database, and the admin API and `/admin` page are open to anyone. Add role checks before deploying publicly.
+- Password sign-up does not verify email addresses, so Google sign-in to an email that someone else registered with a password signs in to that existing account. Add email verification before relying on this in production.
+- AI answers are told not to use emojis, and any that slip through are stripped on the server and again in the browser.
 - Tertiary course codes follow common NUC CCMAS patterns and differ between institutions. Edit them in the Admin view.
 - Library entries are catalogue records, not full book texts. The reader shows admin-supplied content or an AI study companion.
 - AI content can be wrong. Students should check key facts against their textbooks.

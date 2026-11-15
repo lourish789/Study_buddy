@@ -9,6 +9,7 @@ BASE = (
     "Use Nigerian contexts in examples (naira, markets, local foods, towns and cities, NEPA/light, "
     "transport, farming, Nigerian history and public life). Use British/Nigerian English spelling. "
     "Write mathematics in plain text with Unicode symbols (x², √, ×, ÷, ≤, π) and never LaTeX. "
+    "Never use emojis or emoticons. "
     "Be accurate; if you are unsure of a fact, say so rather than guessing. "
     "Only help with learning and study-related requests."
 )

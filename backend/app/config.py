@@ -23,6 +23,7 @@ def _database_url() -> str:
 class Settings:
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
     GROQ_MODEL: str = os.getenv("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile"
+    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
     DATABASE_URL: str = _database_url()
     CORS_ORIGINS: list[str] = [
         o.strip()

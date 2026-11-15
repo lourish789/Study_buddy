@@ -48,7 +48,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-6 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-6 sm:py-10">
       <div className="flex items-center justify-between">
         <Logo />
         <Button variant="ghost" size="sm" icon={LogOut} onClick={logout}>Log out</Button>
@@ -58,7 +58,7 @@ export default function Onboarding() {
         {STEPS.map((label, i) => (
           <li key={label} aria-current={i === step ? 'step' : undefined}>
             <div className={cx('h-1.5 rounded-full', i <= step ? 'bg-brand-600' : 'bg-stone-200')} />
-            <span className={cx('mt-2 hidden text-xs font-semibold sm:block', i <= step ? 'text-brand-800' : 'text-stone-400')}>
+            <span className={cx('mt-2 hidden text-xs font-semibold sm:block', i <= step ? 'text-accent-800' : 'text-stone-400')}>
               {label}
             </span>
           </li>
@@ -104,7 +104,7 @@ export default function Onboarding() {
                         onClick={() => setDraft((d) => ({ ...d, study_styles: toggle(d.study_styles, label) }))}
                         className={cx(
                           'flex items-start gap-3 rounded-xl border-2 p-3 text-left',
-                          active ? 'border-brand-600 bg-brand-50' : 'border-line bg-white hover:border-brand-300',
+                          active ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface hover:border-brand-300',
                         )}
                       >
                         <span className={cx('mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border', active ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300')}>

@@ -14,9 +14,9 @@ export default function Quiz({ questions }) {
         const picked = answers[i]
         const done = picked !== undefined
         return (
-          <fieldset key={i} className="rounded-xl border border-line bg-white p-4">
+          <fieldset key={i} className="rounded-xl border border-line bg-surface p-4">
             <legend className="float-left mb-3 w-full font-semibold">
-              <span className="mr-2 text-brand-700">{i + 1}.</span>
+              <span className="mr-2 text-accent-700">{i + 1}.</span>
               {q.question}
             </legend>
             <div className="clear-both grid gap-2">
@@ -31,7 +31,7 @@ export default function Quiz({ questions }) {
                     className={cx(
                       'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors',
                       !done && 'border-line hover:border-brand-400 hover:bg-brand-50',
-                      done && isAnswer && 'border-brand-500 bg-brand-50 font-medium text-brand-900',
+                      done && isAnswer && 'border-brand-500 bg-brand-50 font-medium text-accent-900',
                       done && !isAnswer && picked === j && 'border-red-300 bg-red-50 text-red-900',
                       done && !isAnswer && picked !== j && 'border-line text-stone-500',
                     )}
@@ -40,7 +40,7 @@ export default function Quiz({ questions }) {
                       {String.fromCharCode(65 + j)}
                     </span>
                     <span className="flex-1">{option}</span>
-                    {done && isAnswer && <CircleCheck className="size-4 text-brand-600" />}
+                    {done && isAnswer && <CircleCheck className="size-4 text-accent-600" />}
                     {done && !isAnswer && picked === j && <CircleX className="size-4 text-red-600" />}
                   </button>
                 )
@@ -60,7 +60,7 @@ export default function Quiz({ questions }) {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-800 px-5 py-4 text-white">
           <p className="font-semibold">
             You scored {score} out of {questions.length}.{' '}
-            <span className="font-normal text-brand-100">
+            <span className="font-normal text-accent-100">
               {score === questions.length ? 'Excellent work!' : score >= questions.length / 2 ? 'Good effort. Review the ones you missed.' : 'Read the lesson again and retry.'}
             </span>
           </p>

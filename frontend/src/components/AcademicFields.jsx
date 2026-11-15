@@ -25,10 +25,10 @@ export function TierPicker({ tiers, value, onChange }) {
             onClick={() => onChange(tier.key)}
             className={cx(
               'rounded-2xl border-2 p-4 text-left transition-colors',
-              active ? 'border-brand-600 bg-brand-50' : 'border-line bg-white hover:border-brand-300',
+              active ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface hover:border-brand-300',
             )}
           >
-            <Icon className={cx('size-6', active ? 'text-brand-700' : 'text-stone-500')} />
+            <Icon className={cx('size-6', active ? 'text-accent-700' : 'text-stone-500')} />
             <span className="mt-3 block font-semibold">{tier.name}</span>
             <span className="mt-1 block text-xs leading-relaxed text-stone-600">{tier.description}</span>
           </button>
@@ -82,7 +82,7 @@ export default function AcademicFields({ tiers, value, onChange }) {
                   onClick={() => set({ track: track.name })}
                   className={cx(
                     'rounded-xl border-2 p-3 text-left',
-                    value.track === track.name ? 'border-brand-600 bg-brand-50' : 'border-line bg-white hover:border-brand-300',
+                    value.track === track.name ? 'border-brand-600 bg-brand-50' : 'border-line bg-surface hover:border-brand-300',
                   )}
                 >
                   <span className="block text-sm font-semibold">{track.name}</span>

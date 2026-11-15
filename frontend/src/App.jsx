@@ -17,7 +17,7 @@ import Subject from './pages/Subject'
 /** Students must be logged in, and finish onboarding before reaching the app. */
 function StudentArea({ children, onboarding = false }) {
   const { user, loading } = useAuth()
-  if (loading) return <Spinner label="Loading Study Buddy…" className="min-h-dvh" />
+  if (loading) return <Spinner label="Loading Study Buddy…" className="min-h-full" />
   if (!user) return <Navigate to="/login" replace />
   const onboarded = Boolean(user.profile?.onboarded)
   if (!onboarded && !onboarding) return <Navigate to="/onboarding" replace />

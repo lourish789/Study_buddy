@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Activity, ArrowLeft, BookOpen, Bot, GraduationCap, Layers, Library, NotebookPen, Pencil, Plus, Search,
-  ShieldCheck, Trash2, Users,
+  Monitor, Moon, ShieldCheck, Sun, Trash2, Users,
 } from 'lucide-react'
+import { DEMO } from '@transport'
+import { useConfirmDelete } from '../components/feedback'
 import { Badge, Button, Card, EmptyState, Field, Modal, Notice, Spinner, cx, inputCls } from '../components/ui'
 import { api, parseDate, timeAgo } from '../lib/api'
 import { BOOK_KINDS, TIER_LABEL, describeProfile } from '../lib/constants'
 import { useLoad } from '../lib/hooks'
+import { useTheme } from '../lib/theme'
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: Activity },
@@ -16,22 +19,31 @@ const TABS = [
   { key: 'users', label: 'Students', icon: Users },
 ]
 
+const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon }
+
 export default function Admin() {
   const [tab, setTab] = useState('overview')
+  const { theme, cycle } = useTheme()
+  const ThemeIcon = THEME_ICONS[theme]
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-full">
       <header className="border-b border-line bg-brand-900 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-white/10"><ShieldCheck className="size-5" /></span>
             <div>
               <h1 className="font-display text-xl font-semibold">Admin overseer</h1>
-              <p className="text-xs text-brand-200">Study Buddy · open access while in testing</p>
+              <p className="text-xs text-accent-200">{DEMO ? 'Preview with sample students and activity' : 'Study Buddy · open access while in testing'}</p>
             </div>
           </div>
-          <Link to="/" className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20">
-            <ArrowLeft className="size-4" /> Student view
-          </Link>
+          <div className="flex items-center gap-2">
+            <button onClick={cycle} aria-label={`Theme: ${theme}. Click to switch`} title={`Theme: ${theme}`} className="grid size-9 place-items-center rounded-lg bg-white/10 hover:bg-white/20">
+              <ThemeIcon className="size-4" />
+            </button>
+            <Link to="/" className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20">
+              <ArrowLeft className="size-4" /> Student view
+            </Link>
+          </div>
         </div>
         <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6" aria-label="Admin sections">
           {TABS.map(({ key, label, icon: Icon }) => (
@@ -41,7 +53,7 @@ export default function Admin() {
               aria-current={tab === key ? 'page' : undefined}
               className={cx(
                 'flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-sm font-semibold',
-                tab === key ? 'bg-paper text-ink' : 'text-brand-100 hover:bg-white/10',
+                tab === key ? 'bg-paper text-ink' : 'text-accent-100 hover:bg-white/10',
               )}
             >
               <Icon className="size-4" /> {label}
@@ -85,6 +97,7 @@ function FormModal({ title, fields, initial, onSubmit, onClose }) {
       <form onSubmit={submit} className="space-y-4">
         {fields.map((f) => {
           const props = {
+            id: `admin-field-${f.name}`,
             value: values[f.name] ?? '',
             required: f.required,
             disabled: f.disabled,
@@ -125,13 +138,11 @@ function RowActions({ onEdit, onDelete, label }) {
 
 const toLevels = (text) => String(text || '').split(',').map((s) => s.trim()).filter(Boolean)
 
-async function confirmDelete(what, path, after) {
-  if (!window.confirm(`Delete ${what}? This cannot be undone.`)) return
-  try {
-    await api.del(path)
-    after()
-  } catch (err) {
-    window.alert(err.message)
+/** Confirms in-page, deletes via the admin API, then refreshes. */
+function useAdminDelete() {
+  const confirmDelete = useConfirmDelete()
+  return async (what, path, after) => {
+    if (await confirmDelete(what, () => api.del(path))) after()
   }
 }
 
@@ -157,7 +168,7 @@ function Overview() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {metrics.map(({ icon: Icon, label, value, note }) => (
           <Card key={label} className="p-4 sm:p-5">
-            <Icon className="size-5 text-brand-600" />
+            <Icon className="size-5 text-accent-600" />
             <p className="mt-3 text-3xl font-bold tabular-nums">{value}</p>
             <p className="text-sm text-stone-600">{label}</p>
             {note && <p className="mt-1 text-xs font-medium text-amber-700">{note}</p>}
@@ -241,6 +252,7 @@ function Curriculum() {
   const [tierId, setTierId] = useState(null)
   const [groupId, setGroupId] = useState(null)
   const [form, setForm] = useState(null) // {title, fields, initial, onSubmit}
+  const confirmDelete = useAdminDelete()
 
   const tier = tiers?.find((t) => t.id === tierId) ?? tiers?.[0]
   const group = tier?.groups.find((g) => g.id === groupId) ?? tier?.groups[0]
@@ -318,7 +330,7 @@ function Curriculum() {
           {tiers.map((t) => (
             <Card key={t.id} className={cx('flex items-start gap-2 p-4', t.id === tier?.id && 'border-brand-500 ring-2 ring-brand-500/15')}>
               <button className="min-w-0 flex-1 text-left" onClick={() => setTierId(t.id)}>
-                <span className="flex items-center gap-2 font-semibold"><GraduationCap className="size-4 text-brand-600" />{t.name}</span>
+                <span className="flex items-center gap-2 font-semibold"><GraduationCap className="size-4 text-accent-600" />{t.name}</span>
                 <span className="mt-1 block text-xs text-stone-600">
                   {t.groups.length} groups · {t.groups.reduce((n, g) => n + g.subjects.length, 0)} subjects · {t.levels.length} levels
                 </span>
@@ -364,7 +376,7 @@ function Curriculum() {
                   {group.subjects.map((s) => (
                     <li key={s.id} className="flex items-center gap-3 py-2">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{s.code && <span className="mr-2 text-brand-700">{s.code}</span>}{s.name}</p>
+                        <p className="truncate text-sm font-semibold">{s.code && <span className="mr-2 text-accent-700">{s.code}</span>}{s.name}</p>
                         <p className="truncate text-xs text-stone-500">{[s.level, s.semester && `${s.semester} semester`, s.description].filter(Boolean).join(' · ') || 'No description'}</p>
                       </div>
                       <RowActions label={s.name} onEdit={() => subjectForm(s)} onDelete={() => confirmDelete(s.name, `/admin/subjects/${s.id}`, done)} />
@@ -401,6 +413,7 @@ function Books() {
   const [query, setQuery] = useState('')
   const { data: books, error, loading, reload } = useLoad(() => api.get('/library'))
   const [form, setForm] = useState(null)
+  const confirmDelete = useAdminDelete()
 
   const q = query.trim().toLowerCase()
   const shown = (books || []).filter((b) => !q || `${b.title} ${b.author} ${b.subject}`.toLowerCase().includes(q))
