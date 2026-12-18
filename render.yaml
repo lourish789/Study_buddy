@@ -1,17 +1,28 @@
+# Render Blueprint: one web service that builds the React frontend and serves
+# it from FastAPI (see "Single-process deployment" in README.md).
+# Dashboard > New > Blueprint > pick this repo. Secrets marked sync:false are
+# prompted for on first deploy.
 services:
   - type: web
-    name: study-buddy-backend
-    env: python
-    region: oregon
-    plan: starter
+    name: study-buddy
+    runtime: python
+    plan: free
     buildCommand: |
-      pip install --upgrade pip
-      pip install -r requirements.txt
-    startCommand: gunicorn app:main
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.11.0
-      - key: PORT
-        value: 10000
+      cd frontend && npm ci && npm run build
+      cd ../backend && pip install -r requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Optional. Without it the app uses SQLite, which Render's free disk
+      # wipes on every deploy and restart. Paste a Postgres URL here to keep data.
+      - key: DATABASE_URL
+        sync: false

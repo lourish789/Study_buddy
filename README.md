@@ -4,7 +4,7 @@ An AI-powered study companion for Nigerian students in Primary (Basic 1–6), Se
 
 - **Backend:** Python, FastAPI, SQLAlchemy (SQLite by default, PostgreSQL supported)
 - **Frontend:** React, Vite, Tailwind CSS, Lucide icons
-- **AI:** Groq API (`llama-3.3-70b-versatile` by default)
+- **AI:** Groq API (`openai/gpt-oss-120b` by default)
 
 ## Features
 
@@ -64,9 +64,10 @@ Set in `backend/.env`:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GROQ_API_KEY` | none | Required for all AI features. Without it the app still runs and AI actions show a setup message. |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Any Groq chat model. |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Any Groq chat model. |
+| `GROQ_REASONING_EFFORT` | `low` | `low`, `medium` or `high`; only sent to gpt-oss models. |
 | `GOOGLE_CLIENT_ID` | none | Enables Continue with Google (see below). Without it the button explains how to switch it on. |
-| `DATABASE_URL` | SQLite file | e.g. `postgresql+psycopg://user:pass@host/db` (also `pip install "psycopg[binary]"`). |
+| `DATABASE_URL` | SQLite file | e.g. `postgresql://user:pass@host/db`; `postgres://` and `postgresql://` URLs are switched to the installed psycopg 3 driver. |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated allowed origins. |
 
 ## Google sign-in
