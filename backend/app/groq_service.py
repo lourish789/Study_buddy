@@ -72,6 +72,8 @@ async def complete(
     }
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
+    if settings.GROQ_MODEL.startswith("openai/gpt-oss"):
+        payload["reasoning_effort"] = settings.GROQ_REASONING_EFFORT
     headers = {"Authorization": f"Bearer {settings.GROQ_API_KEY}"}
 
     last_error = AIError("The AI service is unavailable right now. Please try again.")
@@ -109,6 +111,14 @@ async def complete(
             if res.status_code in (401, 403):
                 raise AIError(
                     "Groq rejected the API key. Check GROQ_API_KEY in backend/.env.", 503, "ai_auth"
+                )
+            if "model_decommissioned" in detail or "model_not_found" in detail:
+                log.error("Groq model %r is unavailable: %s", settings.GROQ_MODEL, detail)
+                raise AIError(
+                    f"The AI model '{settings.GROQ_MODEL}' is no longer available on Groq. "
+                    "Set GROQ_MODEL in backend/.env to a current model (see console.groq.com/docs/models).",
+                    503,
+                    "ai_model_unavailable",
                 )
             if res.status_code == 429:
                 last_error = AIError(

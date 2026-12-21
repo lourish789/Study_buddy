@@ -15,14 +15,22 @@ def _database_url() -> str:
     if not url:
         return f"sqlite:///{(BACKEND_DIR / 'studybuddy.db').as_posix()}"
     # Hosts such as Render hand out postgres:// URLs, which SQLAlchemy rejects.
-    if url.startswith("postgres://"):
-        url = "postgresql://" + url[len("postgres://"):]
+    # Bare postgresql:// would also pick the psycopg2 driver, which isn't
+    # installed; point both at psycopg 3 (in requirements.txt).
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
     return url
 
 
 class Settings:
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
-    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile"
+    # llama-3.3-70b-versatile was shut down by Groq on 2026-08-16;
+    # openai/gpt-oss-120b is Groq's recommended replacement.
+    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
+    # gpt-oss models reason before answering; "low" keeps reasoning from eating
+    # the max_tokens budget of long lesson notes. Ignored for other models.
+    GROQ_REASONING_EFFORT: str = os.getenv("GROQ_REASONING_EFFORT", "").strip() or "low"
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "").strip()
     DATABASE_URL: str = _database_url()
     CORS_ORIGINS: list[str] = [
