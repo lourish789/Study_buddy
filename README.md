@@ -96,6 +96,12 @@ cd ../backend && uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 When `frontend/dist` exists, FastAPI serves the built frontend, so the whole app is available on port 8000.
 
+## Hosting
+
+- **Render** (`render.yaml`) runs the single-process deployment above: it builds the frontend and serves it, with the API, from FastAPI.
+- **Vercel** (`vercel.json`) builds `frontend/` and forwards `/api/*` to the Render service, so the browser only ever talks to the Vercel address and no CORS setup is needed. If the Render service has another name, change the `/api` rewrite in `vercel.json`.
+- For Google sign-in, add the Vercel address to the OAuth client's **Authorized JavaScript origins**.
+
 ## Project structure
 
 ```
@@ -126,4 +132,4 @@ frontend/
 - Tertiary course codes follow common NUC CCMAS patterns and differ between institutions. Edit them in the Admin view.
 - Library entries are catalogue records, not full book texts. The reader shows admin-supplied content or an AI study companion.
 - AI content can be wrong. Students should check key facts against their textbooks.
-- The files in the repository root (`app.py`, `main.py`, `index*.html`, `render.yaml`, `vercel.json`) belong to an earlier Flask prototype and are not used by this app.
+- The files in the repository root (`app.py`, `main.py`, `index*.html`) belong to an earlier Flask prototype and are not used by this app.
